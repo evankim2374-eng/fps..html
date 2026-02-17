@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple 3D FPS</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000; overflow: hidden; font-family: monospace; }
+    canvas { display: block; }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      z-index: 10;
+    }
+    #overlay h1 { font-size: 2.5rem; margin-bottom: 1rem; letter-spacing: 4px; }
+    #overlay p  { font-size: 1rem; color: #aaa; margin-bottom: 0.4rem; }
+    #overlay .key { color: #0f0; }
+    #overlay button {
+      margin-top: 2rem;
+      padding: 0.75rem 2.5rem;
+      font-size: 1.1rem;
+      font-family: monospace;
+      background: #0f0;
+      color: #000;
+      border: none;
+      cursor: pointer;
+      letter-spacing: 2px;
+    }
+    #overlay button:hover { background: #0c0; }
+
+    #crosshair {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 5;
+    }
+    #crosshair span {
+      display: block;
+      background: rgba(255,255,255,0.8);
+    }
+    #crosshair .h { width: 20px; height: 2px; margin: 9px 0; }
+    #crosshair .v { width: 2px; height: 20px; margin: 0 9px; position: absolute; top: 0; left: 0; }
+
+    #hud {
+      position: fixed;
+      bottom: 1.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.5);
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+      pointer-events: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Pointer-lock overlay -->
+<div id="overlay">
+  <h1>FPS</h1>
+  <p><span class="key">W A S D</span> — Move</p>
+  <p><span class="key">MOUSE</span> — Look</p>
+  <p><span class="key">SPACE</span> — Jump</p>
+  <p><span class="key">SHIFT</span> — Sprint</p>
+  <p><span class="key">ESC</span> — Pause</p>
+  <button id="startBtn">CLICK TO PLAY</button>
+</div>
+
+<!-- Crosshair -->
+<div id="crosshair" style="display:none;">
+  <span class="h"></span>
+  <span class="v"></span>
+</div>
+
+<!-- HUD -->
+<div id="hud" style="display:none;">WASD · SPACE · SHIFT</div>
+
+<script type="module">
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+
+  /* ─── Scene ────────────────────────────────────────────────── */
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+  scene.fog = new THREE.Fog(0x87ceeb, 20, 80);
+
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 200);
+  camera.position.set(0, 1.7, 0); // eye height
+
+  /* ─── Lights ───────────────────────────────────────────────── */
+  const sun = new THREE.DirectionalLight(0xfff5e0, 2.5);
+  sun.position.set(30, 60, 20);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 0.5;
+  sun.shadow.camera.far = 200;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -60;
+  sun.shadow.camera.right = sun.shadow.camera.top = 60;
+  scene.add(sun);
+  scene.add(new THREE.AmbientLight(0x6688cc, 0.8));
+
+  /* ─── Materials ────────────────────────────────────────────── */
+  const floorMat = new THREE.MeshLambertMaterial({ color: 0x4a7c4e });
+  const wallMat  = new THREE.MeshLambertMaterial({ color: 0x8b7355 });
+  const boxMats  = [
+    new THREE.MeshLambertMaterial({ color: 0xcc4444 }),
+    new THREE.MeshLambertMaterial({ color: 0x4444cc }),
+    new THREE.MeshLambertMaterial({ color: 0xcc9944 }),
+    new THREE.MeshLambertMaterial({ color: 0x44ccaa }),
+    new THREE.MeshLambertMaterial({ color: 0xcc44cc }),
+  ];
+
+  /* ─── Floor ────────────────────────────────────────────────── */
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  /* ─── Grid helper ──────────────────────────────────────────── */
+  scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x000000).translateY(0.01));
+
+  /* ─── Boundary walls ───────────────────────────────────────── */
+  const BOUND = 48;
+  const wallDefs = [
+    { w: 100, h: 8, d: 1, x:  0,     y: 4, z: -BOUND },
+    { w: 100, h: 8, d: 1, x:  0,     y: 4, z:  BOUND },
+    { w: 1, h: 8, d: 100, x: -BOUND, y: 4, z:  0     },
+    { w: 1, h: 8, d: 100, x:  BOUND, y: 4, z:  0     },
+  ];
+  wallDefs.forEach(({ w, h, d, x, y, z }) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+  });
+
+  /* ─── Obstacle boxes ───────────────────────────────────────── */
+  const obstacles = []; // { mesh, halfX, halfZ, px, pz }
+
+  function addBox(px, py, pz, sx, sy, sz, matIdx) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(sx, sy, sz),
+      boxMats[matIdx % boxMats.length]
+    );
+    mesh.position.set(px, py + sy / 2, pz);
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    obstacles.push({ mesh, halfX: sx / 2, halfZ: sz / 2, px, pz, py: py + sy / 2, sy });
+  }
+
+  // Layout — a small arena of crates and pillars
+  const layout = [
+    [  5, 0,  5, 2, 2, 2, 0],
+    [ -5, 0,  5, 2, 3, 2, 1],
+    [  5, 0, -5, 2, 1.5, 2, 2],
+    [ -5, 0, -5, 2, 4, 2, 3],
+    [ 10, 0,  0, 1.5, 5, 1.5, 4],
+    [-10, 0,  0, 1.5, 5, 1.5, 0],
+    [  0, 0, 10, 1.5, 5, 1.5, 1],
+    [  0, 0,-10, 1.5, 5, 1.5, 2],
+    [ 15, 0, 15, 3, 2, 3, 3],
+    [-15, 0, 15, 3, 2, 3, 4],
+    [ 15, 0,-15, 3, 2, 3, 0],
+    [-15, 0,-15, 3, 2, 3, 1],
+    [ 20, 0,  5, 4, 1, 4, 2],
+    [-20, 0, -5, 4, 1, 4, 3],
+    [  8, 0, 18, 2, 3, 2, 4],
+    [ -8, 0,-18, 2, 3, 2, 0],
+    [ 25, 0,  0, 2, 6, 2, 1],
+    [  0, 0, 25, 2, 6, 2, 2],
+    [-25, 0,  0, 2, 6, 2, 3],
+    [  0, 0,-25, 2, 6, 2, 4],
+  ];
+  layout.forEach(args => addBox(...args));
+
+  /* ─── Player physics ───────────────────────────────────────── */
+  const PLAYER_RADIUS = 0.4;
+  const PLAYER_HEIGHT = 1.7;
+  const GRAVITY        = -20;
+  const JUMP_SPEED     = 7;
+  const WALK_SPEED     = 5;
+  const SPRINT_SPEED   = 9;
+
+  const velocity = new THREE.Vector3();
+  let onGround = false;
+
+  /* ─── Input ────────────────────────────────────────────────── */
+  const keys = {};
+  window.addEventListener('keydown', e => { keys[e.code] = true; });
+  window.addEventListener('keyup',   e => { keys[e.code] = false; });
+
+  /* ─── Pointer lock / mouse look ────────────────────────────── */
+  let locked = false;
+  let yaw = 0, pitch = 0;
+
+  const overlay    = document.getElementById('overlay');
+  const crosshair  = document.getElementById('crosshair');
+  const hud        = document.getElementById('hud');
+  const startBtn   = document.getElementById('startBtn');
+
+  function lock() { renderer.domElement.requestPointerLock(); }
+
+  startBtn.addEventListener('click', lock);
+  renderer.domElement.addEventListener('click', () => { if (!locked) lock(); });
+
+  document.addEventListener('pointerlockchange', () => {
+    locked = document.pointerLockElement === renderer.domElement;
+    overlay.style.display   = locked ? 'none'  : 'flex';
+    crosshair.style.display = locked ? 'block' : 'none';
+    hud.style.display       = locked ? 'block' : 'none';
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!locked) return;
+    const sens = 0.002;
+    yaw   -= e.movementX * sens;
+    pitch -= e.movementY * sens;
+    pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, pitch));
+  });
+
+  /* ─── Collision helpers ─────────────────────────────────────── */
+  function playerAABBvsBox(px, pz, obs) {
+    const dx = Math.abs(px - obs.px) - (PLAYER_RADIUS + obs.halfX);
+    const dz = Math.abs(pz - obs.pz) - (PLAYER_RADIUS + obs.halfZ);
+    return dx < 0 && dz < 0;
+  }
+
+  function resolveXZ(px, pz) {
+    let rx = px, rz = pz;
+    for (const obs of obstacles) {
+      // Only collide if player overlaps vertically
+      const playerBottom = camera.position.y - PLAYER_HEIGHT;
+      const playerTop    = camera.position.y;
+      const obsBottom    = obs.py - obs.sy / 2;
+      const obsTop       = obs.py + obs.sy / 2;
+      if (playerTop < obsBottom || playerBottom > obsTop) continue;
+
+      if (playerAABBvsBox(rx, rz, obs)) {
+        // push player out along shortest axis
+        const overlapX = PLAYER_RADIUS + obs.halfX - Math.abs(rx - obs.px);
+        const overlapZ = PLAYER_RADIUS + obs.halfZ - Math.abs(rz - obs.pz);
+        if (overlapX < overlapZ) {
+          rx += overlapX * Math.sign(rx - obs.px);
+        } else {
+          rz += overlapZ * Math.sign(rz - obs.pz);
+        }
+      }
+    }
+    // boundary walls
+    const B = BOUND - PLAYER_RADIUS;
+    rx = Math.max(-B, Math.min(B, rx));
+    rz = Math.max(-B, Math.min(B, rz));
+    return [rx, rz];
+  }
+
+  /* ─── Camera bob ────────────────────────────────────────────── */
+  let bobTime = 0;
+  const bobFreq = 10, bobAmp = 0.035;
+
+  /* ─── Main loop ─────────────────────────────────────────────── */
+  const euler   = new THREE.Euler(0, 0, 0, 'YXZ');
+  const moveDir = new THREE.Vector3();
+  const clock   = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    if (locked) {
+      /* ── Apply gravity ── */
+      velocity.y += GRAVITY * dt;
+
+      /* ── Horizontal input ── */
+      const speed = keys['ShiftLeft'] || keys['ShiftRight'] ? SPRINT_SPEED : WALK_SPEED;
+      moveDir.set(0, 0, 0);
+      if (keys['KeyW'] || keys['ArrowUp'])    moveDir.z -= 1;
+      if (keys['KeyS'] || keys['ArrowDown'])  moveDir.z += 1;
+      if (keys['KeyA'] || keys['ArrowLeft'])  moveDir.x -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) moveDir.x += 1;
+
+      if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+      // rotate movement by yaw
+      const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+      const wx = moveDir.x * cosY + moveDir.z * sinY;
+      const wz = moveDir.x * -sinY + moveDir.z * cosY;
+      velocity.x = wx * speed;
+      velocity.z = wz * speed;
+
+      /* ── Jump ── */
+      if ((keys['Space']) && onGround) {
+        velocity.y = JUMP_SPEED;
+        onGround = false;
+      }
+
+      /* ── Move X/Z + collision ── */
+      let nx = camera.position.x + velocity.x * dt;
+      let nz = camera.position.z + velocity.z * dt;
+      [nx, nz] = resolveXZ(nx, nz);
+      camera.position.x = nx;
+      camera.position.z = nz;
+
+      /* ── Move Y + ground ── */
+      camera.position.y += velocity.y * dt;
+      if (camera.position.y < PLAYER_HEIGHT) {
+        camera.position.y = PLAYER_HEIGHT;
+        velocity.y = 0;
+        onGround = true;
+      } else {
+        onGround = false;
+      }
+
+      // Simple step-up / top-of-box landing
+      for (const obs of obstacles) {
+        if (playerAABBvsBox(camera.position.x, camera.position.z, obs)) {
+          const obsTop = obs.py + obs.sy / 2;
+          if (camera.position.y - PLAYER_HEIGHT < obsTop && velocity.y <= 0) {
+            camera.position.y = obsTop + PLAYER_HEIGHT;
+            velocity.y = 0;
+            onGround = true;
+          }
+        }
+      }
+
+      /* ── Camera bob ── */
+      const moving = moveDir.lengthSq() > 0 && onGround;
+      if (moving) bobTime += dt * bobFreq * (keys['ShiftLeft'] ? 1.4 : 1);
+      const bobY = moving ? Math.sin(bobTime) * bobAmp : 0;
+
+      /* ── Apply rotation ── */
+      euler.set(pitch + bobY * 0.5, yaw, 0);
+      camera.quaternion.setFromEuler(euler);
+      camera.position.y += bobY;
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  /* ─── Resize ────────────────────────────────────────────────── */
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+</script>
+</body>
+</html>
