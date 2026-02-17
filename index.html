@@ -35,6 +35,20 @@
       letter-spacing: 2px;
     }
     #overlay button:hover { background: #0c0; }
+    #dlBtn {
+      margin-top: 0.75rem;
+      padding: 0.5rem 1.5rem;
+      font-size: 0.85rem;
+      font-family: monospace;
+      background: transparent;
+      color: #0f0;
+      border: 1px solid #0f0;
+      cursor: pointer;
+      letter-spacing: 2px;
+      text-decoration: none;
+      display: inline-block;
+    }
+    #dlBtn:hover { background: rgba(0,255,0,0.1); }
 
     #crosshair {
       position: fixed;
@@ -74,6 +88,7 @@
   <p><span class="key">SHIFT</span> — Sprint</p>
   <p><span class="key">ESC</span> — Pause</p>
   <button id="startBtn">CLICK TO PLAY</button>
+  <a id="dlBtn" href="#" download="fps.html">⬇ DOWNLOAD</a>
 </div>
 
 <!-- Crosshair -->
@@ -359,6 +374,18 @@
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  /* ─── Download button ───────────────────────────────────────── */
+  const dlBtn = document.getElementById('dlBtn');
+  dlBtn.addEventListener('click', e => {
+    e.preventDefault();
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    const a    = Object.assign(document.createElement('a'), { href: url, download: 'fps.html' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   });
 </script>
 </body>
