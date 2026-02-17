@@ -10,71 +10,106 @@
     canvas { display: block; }
 
     #overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      z-index: 10;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      color: #fff; z-index: 10;
     }
     #overlay h1 { font-size: 2.5rem; margin-bottom: 1rem; letter-spacing: 4px; }
     #overlay p  { font-size: 1rem; color: #aaa; margin-bottom: 0.4rem; }
     #overlay .key { color: #0f0; }
     #overlay button {
-      margin-top: 2rem;
-      padding: 0.75rem 2.5rem;
-      font-size: 1.1rem;
-      font-family: monospace;
-      background: #0f0;
-      color: #000;
-      border: none;
-      cursor: pointer;
-      letter-spacing: 2px;
+      margin-top: 2rem; padding: 0.75rem 2.5rem;
+      font-size: 1.1rem; font-family: monospace;
+      background: #0f0; color: #000;
+      border: none; cursor: pointer; letter-spacing: 2px;
     }
     #overlay button:hover { background: #0c0; }
     #dlBtn {
-      margin-top: 0.75rem;
-      padding: 0.5rem 1.5rem;
-      font-size: 0.85rem;
-      font-family: monospace;
-      background: transparent;
-      color: #0f0;
-      border: 1px solid #0f0;
-      cursor: pointer;
-      letter-spacing: 2px;
-      text-decoration: none;
-      display: inline-block;
+      margin-top: 0.75rem; padding: 0.5rem 1.5rem;
+      font-size: 0.85rem; font-family: monospace;
+      background: transparent; color: #0f0;
+      border: 1px solid #0f0; cursor: pointer;
+      letter-spacing: 2px; text-decoration: none; display: inline-block;
     }
     #dlBtn:hover { background: rgba(0,255,0,0.1); }
 
     #crosshair {
-      position: fixed;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 5;
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      pointer-events: none; z-index: 5;
     }
-    #crosshair span {
-      display: block;
-      background: rgba(255,255,255,0.8);
-    }
+    #crosshair span { display: block; background: rgba(255,255,255,0.8); }
     #crosshair .h { width: 20px; height: 2px; margin: 9px 0; }
     #crosshair .v { width: 2px; height: 20px; margin: 0 9px; position: absolute; top: 0; left: 0; }
 
-    #hud {
-      position: fixed;
-      bottom: 1.2rem;
-      left: 50%;
-      transform: translateX(-50%);
-      color: rgba(255,255,255,0.5);
-      font-size: 0.75rem;
-      letter-spacing: 1px;
-      pointer-events: none;
-      z-index: 5;
+    /* ── Health bar ── */
+    #healthWrap {
+      position: fixed; bottom: 1.5rem; left: 1.5rem;
+      pointer-events: none; z-index: 5; display: none;
     }
+    #healthLabel { font-size: 0.65rem; color: #aaa; margin-bottom: 3px; letter-spacing: 1px; }
+    #healthTrack { width: 140px; height: 9px; background: #222; border: 1px solid #555; }
+    #healthFill   { height: 100%; width: 100%; background: #0f0; transition: width 0.15s, background 0.3s; }
+
+    /* ── Ammo ── */
+    #ammoDisplay {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      font-size: 1.3rem; color: #fff; letter-spacing: 3px;
+      pointer-events: none; z-index: 5; display: none;
+    }
+    #reloadMsg {
+      position: fixed; bottom: 3.2rem; right: 1.5rem;
+      font-size: 0.7rem; color: #ff0; letter-spacing: 2px;
+      pointer-events: none; z-index: 5; display: none;
+    }
+
+    /* ── Kill counter ── */
+    #killCount {
+      position: fixed; top: 1rem; right: 1.5rem;
+      font-size: 0.85rem; color: #0f0; letter-spacing: 2px;
+      pointer-events: none; z-index: 5; display: none;
+    }
+
+    /* ── Damage flash ── */
+    #dmgFlash {
+      position: fixed; inset: 0; pointer-events: none;
+      background: rgba(200,0,0,0); z-index: 6;
+      transition: background 0.08s;
+    }
+    /* ── Muzzle flash ── */
+    #muzzleFlash {
+      position: fixed; inset: 0; pointer-events: none;
+      background: rgba(255,200,50,0); z-index: 4;
+      transition: background 0.05s;
+    }
+    /* ── Hit marker ── */
+    #hitMarker {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      color: #f55; font-size: 1.6rem; font-weight: bold;
+      pointer-events: none; z-index: 7;
+      opacity: 0; transition: opacity 0.1s;
+    }
+
+    /* ── Game over ── */
+    #gameOver {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.88);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      color: #fff; z-index: 20;
+    }
+    #gameOver h1 { font-size: 3rem; color: #f00; letter-spacing: 8px; margin-bottom: 1rem; }
+    #gameOver .stats { color: #aaa; font-size: 1rem; margin-bottom: 0.4rem; letter-spacing: 1px; }
+    #gameOver button {
+      margin-top: 2rem; padding: 0.75rem 2.5rem;
+      font-size: 1.1rem; font-family: monospace;
+      background: #f00; color: #fff;
+      border: none; cursor: pointer; letter-spacing: 2px;
+    }
+    #gameOver button:hover { background: #c00; }
   </style>
 </head>
 <body>
@@ -84,11 +119,20 @@
   <h1>FPS</h1>
   <p><span class="key">W A S D</span> — Move</p>
   <p><span class="key">MOUSE</span> — Look</p>
-  <p><span class="key">SPACE</span> — Jump</p>
-  <p><span class="key">SHIFT</span> — Sprint</p>
+  <p><span class="key">LMB</span> — Shoot</p>
+  <p><span class="key">R</span> — Reload</p>
+  <p><span class="key">SPACE</span> — Jump &nbsp; <span class="key">SHIFT</span> — Sprint</p>
   <p><span class="key">ESC</span> — Pause</p>
   <button id="startBtn">CLICK TO PLAY</button>
   <a id="dlBtn" href="#" download="fps.html">⬇ DOWNLOAD</a>
+</div>
+
+<!-- Game over -->
+<div id="gameOver">
+  <h1>YOU DIED</h1>
+  <p class="stats" id="goKills"></p>
+  <p class="stats" id="goWave"></p>
+  <button id="restartBtn">PLAY AGAIN</button>
 </div>
 
 <!-- Crosshair -->
@@ -97,8 +141,19 @@
   <span class="v"></span>
 </div>
 
-<!-- HUD -->
-<div id="hud" style="display:none;">WASD · SPACE · SHIFT</div>
+<!-- HUD elements -->
+<div id="healthWrap">
+  <div id="healthLabel">HEALTH</div>
+  <div id="healthTrack"><div id="healthFill"></div></div>
+</div>
+<div id="ammoDisplay"></div>
+<div id="reloadMsg">RELOADING...</div>
+<div id="killCount"></div>
+
+<!-- FX layers -->
+<div id="dmgFlash"></div>
+<div id="muzzleFlash"></div>
+<div id="hitMarker">+</div>
 
 <script type="module">
   import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
@@ -117,7 +172,7 @@
   scene.fog = new THREE.Fog(0x87ceeb, 20, 80);
 
   const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 200);
-  camera.position.set(0, 1.7, 0); // eye height
+  camera.position.set(0, 1.7, 0);
 
   /* ─── Lights ───────────────────────────────────────────────── */
   const sun = new THREE.DirectionalLight(0xfff5e0, 2.5);
@@ -148,18 +203,16 @@
   floor.receiveShadow = true;
   scene.add(floor);
 
-  /* ─── Grid helper ──────────────────────────────────────────── */
   scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x000000).translateY(0.01));
 
   /* ─── Boundary walls ───────────────────────────────────────── */
   const BOUND = 48;
-  const wallDefs = [
-    { w: 100, h: 8, d: 1, x:  0,     y: 4, z: -BOUND },
-    { w: 100, h: 8, d: 1, x:  0,     y: 4, z:  BOUND },
-    { w: 1, h: 8, d: 100, x: -BOUND, y: 4, z:  0     },
-    { w: 1, h: 8, d: 100, x:  BOUND, y: 4, z:  0     },
-  ];
-  wallDefs.forEach(({ w, h, d, x, y, z }) => {
+  [
+    { w:100, h:8, d:1, x:0,      y:4, z:-BOUND },
+    { w:100, h:8, d:1, x:0,      y:4, z: BOUND },
+    { w:1, h:8, d:100, x:-BOUND, y:4, z:0      },
+    { w:1, h:8, d:100, x: BOUND, y:4, z:0      },
+  ].forEach(({ w, h, d, x, y, z }) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
     m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true;
@@ -167,7 +220,7 @@
   });
 
   /* ─── Obstacle boxes ───────────────────────────────────────── */
-  const obstacles = []; // { mesh, halfX, halfZ, px, pz }
+  const obstacles = [];
 
   function addBox(px, py, pz, sx, sy, sz, matIdx) {
     const mesh = new THREE.Mesh(
@@ -177,69 +230,82 @@
     mesh.position.set(px, py + sy / 2, pz);
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
-    obstacles.push({ mesh, halfX: sx / 2, halfZ: sz / 2, px, pz, py: py + sy / 2, sy });
+    obstacles.push({ mesh, halfX: sx/2, halfZ: sz/2, px, pz, py: py + sy/2, sy });
   }
 
-  // Layout — a small arena of crates and pillars
-  const layout = [
-    [  5, 0,  5, 2, 2, 2, 0],
-    [ -5, 0,  5, 2, 3, 2, 1],
-    [  5, 0, -5, 2, 1.5, 2, 2],
-    [ -5, 0, -5, 2, 4, 2, 3],
-    [ 10, 0,  0, 1.5, 5, 1.5, 4],
-    [-10, 0,  0, 1.5, 5, 1.5, 0],
-    [  0, 0, 10, 1.5, 5, 1.5, 1],
-    [  0, 0,-10, 1.5, 5, 1.5, 2],
-    [ 15, 0, 15, 3, 2, 3, 3],
-    [-15, 0, 15, 3, 2, 3, 4],
-    [ 15, 0,-15, 3, 2, 3, 0],
-    [-15, 0,-15, 3, 2, 3, 1],
-    [ 20, 0,  5, 4, 1, 4, 2],
-    [-20, 0, -5, 4, 1, 4, 3],
-    [  8, 0, 18, 2, 3, 2, 4],
-    [ -8, 0,-18, 2, 3, 2, 0],
-    [ 25, 0,  0, 2, 6, 2, 1],
-    [  0, 0, 25, 2, 6, 2, 2],
-    [-25, 0,  0, 2, 6, 2, 3],
-    [  0, 0,-25, 2, 6, 2, 4],
-  ];
-  layout.forEach(args => addBox(...args));
+  [
+    [  5,0,  5, 2, 2,  2, 0], [ -5,0,  5, 2, 3,  2, 1],
+    [  5,0, -5, 2,1.5, 2, 2], [ -5,0, -5, 2, 4,  2, 3],
+    [ 10,0,  0,1.5,5,1.5, 4], [-10,0,  0,1.5,5,1.5, 0],
+    [  0,0, 10,1.5,5,1.5, 1], [  0,0,-10,1.5,5,1.5, 2],
+    [ 15,0, 15, 3, 2,  3, 3], [-15,0, 15, 3, 2,  3, 4],
+    [ 15,0,-15, 3, 2,  3, 0], [-15,0,-15, 3, 2,  3, 1],
+    [ 20,0,  5, 4, 1,  4, 2], [-20,0, -5, 4, 1,  4, 3],
+    [  8,0, 18, 2, 3,  2, 4], [ -8,0,-18, 2, 3,  2, 0],
+    [ 25,0,  0, 2, 6,  2, 1], [  0,0, 25, 2, 6,  2, 2],
+    [-25,0,  0, 2, 6,  2, 3], [  0,0,-25, 2, 6,  2, 4],
+  ].forEach(a => addBox(...a));
 
-  /* ─── Player physics ───────────────────────────────────────── */
+  /* ─── Player state ─────────────────────────────────────────── */
   const PLAYER_RADIUS = 0.4;
   const PLAYER_HEIGHT = 1.7;
-  const GRAVITY        = -20;
-  const JUMP_SPEED     = 7;
-  const WALK_SPEED     = 5;
-  const SPRINT_SPEED   = 9;
+  const GRAVITY       = -20;
+  const JUMP_SPEED    = 7;
+  const WALK_SPEED    = 5;
+  const SPRINT_SPEED  = 9;
 
   const velocity = new THREE.Vector3();
   let onGround = false;
 
+  let playerHealth = 100;
+  let gameActive   = false;
+  let kills        = 0;
+  let wave         = 1;
+
   /* ─── Input ────────────────────────────────────────────────── */
   const keys = {};
-  window.addEventListener('keydown', e => { keys[e.code] = true; });
-  window.addEventListener('keyup',   e => { keys[e.code] = false; });
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'KeyR' && gameActive) tryReload();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-  /* ─── Pointer lock / mouse look ────────────────────────────── */
+  /* ─── Pointer lock ─────────────────────────────────────────── */
   let locked = false;
   let yaw = 0, pitch = 0;
 
-  const overlay    = document.getElementById('overlay');
-  const crosshair  = document.getElementById('crosshair');
-  const hud        = document.getElementById('hud');
-  const startBtn   = document.getElementById('startBtn');
+  const overlay     = document.getElementById('overlay');
+  const crosshair   = document.getElementById('crosshair');
+  const healthWrap  = document.getElementById('healthWrap');
+  const healthFill  = document.getElementById('healthFill');
+  const ammoDisplay = document.getElementById('ammoDisplay');
+  const reloadMsg   = document.getElementById('reloadMsg');
+  const killCount   = document.getElementById('killCount');
+  const dmgFlash    = document.getElementById('dmgFlash');
+  const muzzleFlash = document.getElementById('muzzleFlash');
+  const hitMarker   = document.getElementById('hitMarker');
+  const gameOverEl  = document.getElementById('gameOver');
+  const startBtn    = document.getElementById('startBtn');
+  const restartBtn  = document.getElementById('restartBtn');
 
   function lock() { renderer.domElement.requestPointerLock(); }
 
-  startBtn.addEventListener('click', lock);
-  renderer.domElement.addEventListener('click', () => { if (!locked) lock(); });
+  startBtn.addEventListener('click', () => { initGame(); lock(); });
+  restartBtn.addEventListener('click', () => { initGame(); lock(); });
+  renderer.domElement.addEventListener('click', () => { if (!locked && gameActive) lock(); });
 
   document.addEventListener('pointerlockchange', () => {
     locked = document.pointerLockElement === renderer.domElement;
-    overlay.style.display   = locked ? 'none'  : 'flex';
-    crosshair.style.display = locked ? 'block' : 'none';
-    hud.style.display       = locked ? 'block' : 'none';
+    if (locked) {
+      overlay.style.display   = 'none';
+      gameOverEl.style.display = 'none';
+      crosshair.style.display = 'block';
+      healthWrap.style.display = 'block';
+      ammoDisplay.style.display = 'block';
+      killCount.style.display = 'block';
+    } else {
+      crosshair.style.display = 'none';
+    }
   });
 
   document.addEventListener('mousemove', e => {
@@ -247,8 +313,278 @@
     const sens = 0.002;
     yaw   -= e.movementX * sens;
     pitch -= e.movementY * sens;
-    pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, pitch));
+    pitch = Math.max(-Math.PI/2 + 0.01, Math.min(Math.PI/2 - 0.01, pitch));
   });
+
+  /* ─── Shooting ─────────────────────────────────────────────── */
+  const MAX_AMMO = 30;
+  let ammo      = MAX_AMMO;
+  let reloading = false;
+
+  const raycaster = new THREE.Raycaster();
+  const zombieMeshes = []; // populated by createZombie
+
+  renderer.domElement.addEventListener('mousedown', e => {
+    if (e.button === 0 && locked && gameActive) shoot();
+  });
+
+  function shoot() {
+    if (reloading || ammo <= 0) { tryReload(); return; }
+    ammo--;
+    updateAmmoHUD();
+
+    // muzzle flash
+    muzzleFlash.style.background = 'rgba(255,200,50,0.18)';
+    setTimeout(() => { muzzleFlash.style.background = 'rgba(255,200,50,0)'; }, 55);
+
+    raycaster.setFromCamera({ x: 0, y: 0 }, camera);
+    const hits = raycaster.intersectObjects(zombieMeshes, false);
+    if (hits.length > 0) {
+      const zombie = hits[0].object.userData.zombie;
+      if (zombie && !zombie.dead) {
+        damageZombie(zombie, 1);
+        // hit marker
+        hitMarker.style.opacity = '1';
+        setTimeout(() => { hitMarker.style.opacity = '0'; }, 120);
+      }
+    }
+
+    if (ammo === 0) startReload();
+  }
+
+  function tryReload() {
+    if (!reloading && ammo < MAX_AMMO) startReload();
+  }
+
+  function startReload() {
+    if (reloading) return;
+    reloading = true;
+    reloadMsg.style.display = 'block';
+    setTimeout(() => {
+      ammo = MAX_AMMO;
+      reloading = false;
+      reloadMsg.style.display = 'none';
+      updateAmmoHUD();
+    }, 1500);
+  }
+
+  /* ─── Zombies ──────────────────────────────────────────────── */
+  const ZOMBIE_BODY_COLOR = 0x3a6b1e;
+  const ZOMBIE_HEAD_COLOR = 0x5a9e32;
+  const ZOMBIE_MELEE_DIST = 1.2;
+  const ZOMBIE_DAMAGE_PS  = 15; // HP per second in melee
+
+  const zombies = [];
+  let spawnTimer    = 0;
+  let spawnInterval = 3.5; // seconds between spawns, decreases each wave
+  let waveKillGoal  = 5;
+  let waveKills     = 0;
+
+  function createZombie(px, pz) {
+    const group = new THREE.Group();
+
+    const bodyMat = new THREE.MeshLambertMaterial({ color: ZOMBIE_BODY_COLOR });
+    const headMat = new THREE.MeshLambertMaterial({ color: ZOMBIE_HEAD_COLOR });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 0.3), bodyMat);
+    body.position.y = 0.55;
+    body.castShadow = true;
+    group.add(body);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), headMat);
+    head.position.y = 1.4;
+    head.castShadow = true;
+    group.add(head);
+
+    // arms
+    const armMat = new THREE.MeshLambertMaterial({ color: ZOMBIE_BODY_COLOR });
+    const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.8, 0.2), armMat);
+    lArm.position.set(-0.41, 0.7, 0);
+    group.add(lArm);
+    const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.8, 0.2), armMat);
+    rArm.position.set(0.41, 0.7, 0);
+    group.add(rArm);
+
+    group.position.set(px, 0, pz);
+    scene.add(group);
+
+    const maxHp = 3 + Math.floor(wave / 3);
+    const zombie = {
+      group, body, head, lArm, rArm,
+      health: maxHp, maxHealth: maxHp,
+      px, pz,
+      dead: false,
+      walkTime: Math.random() * Math.PI * 2,
+      speed: 1.4 + wave * 0.12 + Math.random() * 0.4,
+    };
+
+    body.userData.zombie = zombie;
+    head.userData.zombie = zombie;
+    lArm.userData.zombie = zombie;
+    rArm.userData.zombie = zombie;
+    zombieMeshes.push(body, head, lArm, rArm);
+    zombies.push(zombie);
+    return zombie;
+  }
+
+  function damageZombie(zombie, amount) {
+    zombie.health -= amount;
+    // flash red briefly
+    const origBody = zombie.body.material.color.getHex();
+    const origHead = zombie.head.material.color.getHex();
+    zombie.body.material = new THREE.MeshLambertMaterial({ color: 0xff2200 });
+    zombie.head.material = new THREE.MeshLambertMaterial({ color: 0xff2200 });
+    setTimeout(() => {
+      if (!zombie.dead) {
+        zombie.body.material = new THREE.MeshLambertMaterial({ color: origBody });
+        zombie.head.material = new THREE.MeshLambertMaterial({ color: origHead });
+      }
+    }, 80);
+
+    if (zombie.health <= 0) killZombie(zombie);
+  }
+
+  function killZombie(zombie) {
+    zombie.dead = true;
+    scene.remove(zombie.group);
+    for (const m of [zombie.body, zombie.head, zombie.lArm, zombie.rArm]) {
+      const i = zombieMeshes.indexOf(m);
+      if (i >= 0) zombieMeshes.splice(i, 1);
+    }
+    const zi = zombies.indexOf(zombie);
+    if (zi >= 0) zombies.splice(zi, 1);
+
+    kills++;
+    waveKills++;
+    updateKillHUD();
+
+    if (waveKills >= waveKillGoal) advanceWave();
+  }
+
+  function advanceWave() {
+    wave++;
+    waveKills = 0;
+    waveKillGoal = 5 + wave * 2;
+    spawnInterval = Math.max(0.8, spawnInterval - 0.3);
+    updateKillHUD();
+  }
+
+  function spawnZombie() {
+    const angle = Math.random() * Math.PI * 2;
+    const r = 28 + Math.random() * 8;
+    createZombie(Math.cos(angle) * r, Math.sin(angle) * r);
+  }
+
+  function updateZombies(dt) {
+    const px = camera.position.x;
+    const pz = camera.position.z;
+
+    for (const z of zombies) {
+      if (z.dead) continue;
+
+      const dx = px - z.px;
+      const dz = pz - z.pz;
+      const dist = Math.sqrt(dx * dx + dz * dz);
+
+      // Face player
+      z.group.rotation.y = Math.atan2(dx, dz);
+
+      if (dist > ZOMBIE_MELEE_DIST) {
+        // Walk toward player
+        const nx = z.px + (dx / dist) * z.speed * dt;
+        const nz = z.pz + (dz / dist) * z.speed * dt;
+        z.px = Math.max(-BOUND + 1, Math.min(BOUND - 1, nx));
+        z.pz = Math.max(-BOUND + 1, Math.min(BOUND - 1, nz));
+        z.group.position.set(z.px, 0, z.pz);
+
+        // Walk bob
+        z.walkTime += dt * 6;
+        z.body.rotation.z = Math.sin(z.walkTime) * 0.06;
+        z.lArm.rotation.x = Math.sin(z.walkTime) * 0.5;
+        z.rArm.rotation.x = -Math.sin(z.walkTime) * 0.5;
+        // outstretched arms (shamble)
+        z.lArm.rotation.z = -0.3;
+        z.rArm.rotation.z = 0.3;
+      } else {
+        // Melee damage
+        hurtPlayer(ZOMBIE_DAMAGE_PS * dt);
+      }
+    }
+  }
+
+  /* ─── Player damage ────────────────────────────────────────── */
+  let lastDmgTime = 0;
+
+  function hurtPlayer(amount) {
+    if (!gameActive) return;
+    playerHealth = Math.max(0, playerHealth - amount);
+    updateHealthHUD();
+
+    // red flash
+    dmgFlash.style.background = 'rgba(200,0,0,0.35)';
+    clearTimeout(lastDmgTime);
+    lastDmgTime = setTimeout(() => {
+      dmgFlash.style.background = 'rgba(200,0,0,0)';
+    }, 150);
+
+    if (playerHealth <= 0) triggerGameOver();
+  }
+
+  /* ─── Game flow ────────────────────────────────────────────── */
+  function initGame() {
+    // clear existing zombies
+    for (const z of [...zombies]) killZombie(z);
+    zombies.length = 0;
+    zombieMeshes.length = 0;
+
+    playerHealth = 100;
+    ammo         = MAX_AMMO;
+    reloading    = false;
+    kills        = 0;
+    wave         = 1;
+    waveKills    = 0;
+    waveKillGoal = 5;
+    spawnInterval = 3.5;
+    spawnTimer   = 0;
+
+    camera.position.set(0, 1.7, 0);
+    velocity.set(0, 0, 0);
+    yaw = 0; pitch = 0;
+
+    reloadMsg.style.display = 'none';
+    gameActive = true;
+    updateHealthHUD();
+    updateAmmoHUD();
+    updateKillHUD();
+  }
+
+  function triggerGameOver() {
+    gameActive = false;
+    document.exitPointerLock();
+    document.getElementById('goKills').textContent = `KILLS: ${kills}`;
+    document.getElementById('goWave').textContent  = `WAVE: ${wave}`;
+    gameOverEl.style.display  = 'flex';
+    crosshair.style.display   = 'none';
+    healthWrap.style.display  = 'none';
+    ammoDisplay.style.display = 'none';
+    killCount.style.display   = 'none';
+    reloadMsg.style.display   = 'none';
+  }
+
+  /* ─── HUD helpers ──────────────────────────────────────────── */
+  function updateHealthHUD() {
+    const pct = Math.max(0, playerHealth);
+    healthFill.style.width = pct + '%';
+    healthFill.style.background = pct > 50 ? '#0f0' : pct > 25 ? '#fa0' : '#f00';
+  }
+
+  function updateAmmoHUD() {
+    ammoDisplay.textContent = reloading ? '-- / ' + MAX_AMMO : ammo + ' / ' + MAX_AMMO;
+  }
+
+  function updateKillHUD() {
+    killCount.textContent = `WAVE ${wave}  ·  KILLS ${kills}  ·  ${waveKills}/${waveKillGoal}`;
+  }
 
   /* ─── Collision helpers ─────────────────────────────────────── */
   function playerAABBvsBox(px, pz, obs) {
@@ -260,25 +596,18 @@
   function resolveXZ(px, pz) {
     let rx = px, rz = pz;
     for (const obs of obstacles) {
-      // Only collide if player overlaps vertically
       const playerBottom = camera.position.y - PLAYER_HEIGHT;
       const playerTop    = camera.position.y;
       const obsBottom    = obs.py - obs.sy / 2;
       const obsTop       = obs.py + obs.sy / 2;
       if (playerTop < obsBottom || playerBottom > obsTop) continue;
-
       if (playerAABBvsBox(rx, rz, obs)) {
-        // push player out along shortest axis
         const overlapX = PLAYER_RADIUS + obs.halfX - Math.abs(rx - obs.px);
         const overlapZ = PLAYER_RADIUS + obs.halfZ - Math.abs(rz - obs.pz);
-        if (overlapX < overlapZ) {
-          rx += overlapX * Math.sign(rx - obs.px);
-        } else {
-          rz += overlapZ * Math.sign(rz - obs.pz);
-        }
+        if (overlapX < overlapZ) rx += overlapX * Math.sign(rx - obs.px);
+        else                     rz += overlapZ * Math.sign(rz - obs.pz);
       }
     }
-    // boundary walls
     const B = BOUND - PLAYER_RADIUS;
     rx = Math.max(-B, Math.min(B, rx));
     rz = Math.max(-B, Math.min(B, rz));
@@ -298,58 +627,44 @@
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
 
-    if (locked) {
-      /* ── Apply gravity ── */
+    if (locked && gameActive) {
+      /* ── Gravity ── */
       velocity.y += GRAVITY * dt;
 
-      /* ── Horizontal input ── */
+      /* ── Movement ── */
       const speed = keys['ShiftLeft'] || keys['ShiftRight'] ? SPRINT_SPEED : WALK_SPEED;
       moveDir.set(0, 0, 0);
       if (keys['KeyW'] || keys['ArrowUp'])    moveDir.z -= 1;
       if (keys['KeyS'] || keys['ArrowDown'])  moveDir.z += 1;
       if (keys['KeyA'] || keys['ArrowLeft'])  moveDir.x -= 1;
       if (keys['KeyD'] || keys['ArrowRight']) moveDir.x += 1;
-
       if (moveDir.lengthSq() > 0) moveDir.normalize();
 
-      // rotate movement by yaw
       const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
-      const wx = moveDir.x * cosY + moveDir.z * sinY;
-      const wz = moveDir.x * -sinY + moveDir.z * cosY;
-      velocity.x = wx * speed;
-      velocity.z = wz * speed;
+      velocity.x = (moveDir.x * cosY + moveDir.z * sinY) * speed;
+      velocity.z = (moveDir.x * -sinY + moveDir.z * cosY) * speed;
 
-      /* ── Jump ── */
-      if ((keys['Space']) && onGround) {
-        velocity.y = JUMP_SPEED;
-        onGround = false;
-      }
+      if (keys['Space'] && onGround) { velocity.y = JUMP_SPEED; onGround = false; }
 
-      /* ── Move X/Z + collision ── */
-      let nx = camera.position.x + velocity.x * dt;
-      let nz = camera.position.z + velocity.z * dt;
-      [nx, nz] = resolveXZ(nx, nz);
+      let [nx, nz] = resolveXZ(
+        camera.position.x + velocity.x * dt,
+        camera.position.z + velocity.z * dt
+      );
       camera.position.x = nx;
       camera.position.z = nz;
 
-      /* ── Move Y + ground ── */
       camera.position.y += velocity.y * dt;
       if (camera.position.y < PLAYER_HEIGHT) {
         camera.position.y = PLAYER_HEIGHT;
-        velocity.y = 0;
-        onGround = true;
-      } else {
-        onGround = false;
-      }
+        velocity.y = 0; onGround = true;
+      } else { onGround = false; }
 
-      // Simple step-up / top-of-box landing
       for (const obs of obstacles) {
         if (playerAABBvsBox(camera.position.x, camera.position.z, obs)) {
           const obsTop = obs.py + obs.sy / 2;
           if (camera.position.y - PLAYER_HEIGHT < obsTop && velocity.y <= 0) {
             camera.position.y = obsTop + PLAYER_HEIGHT;
-            velocity.y = 0;
-            onGround = true;
+            velocity.y = 0; onGround = true;
           }
         }
       }
@@ -359,10 +674,18 @@
       if (moving) bobTime += dt * bobFreq * (keys['ShiftLeft'] ? 1.4 : 1);
       const bobY = moving ? Math.sin(bobTime) * bobAmp : 0;
 
-      /* ── Apply rotation ── */
       euler.set(pitch + bobY * 0.5, yaw, 0);
       camera.quaternion.setFromEuler(euler);
       camera.position.y += bobY;
+
+      /* ── Zombies ── */
+      updateZombies(dt);
+
+      spawnTimer += dt;
+      if (spawnTimer >= spawnInterval) {
+        spawnTimer = 0;
+        spawnZombie();
+      }
     }
 
     renderer.render(scene, camera);
@@ -377,14 +700,12 @@
   });
 
   /* ─── Download button ───────────────────────────────────────── */
-  const dlBtn = document.getElementById('dlBtn');
-  dlBtn.addEventListener('click', e => {
+  document.getElementById('dlBtn').addEventListener('click', e => {
     e.preventDefault();
     const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     const blob = new Blob([html], { type: 'text/html' });
     const url  = URL.createObjectURL(blob);
-    const a    = Object.assign(document.createElement('a'), { href: url, download: 'fps.html' });
-    a.click();
+    Object.assign(document.createElement('a'), { href: url, download: 'fps.html' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   });
 </script>
