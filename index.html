@@ -220,6 +220,10 @@ const STEP = CELL + GAP;
 const OFF  = (GRID - 1) * STEP / 2;
 const MAX_LVL = 5;
 
+// Prime real estate – downtown centre block (6 cells: i∈{3,4}, j∈{2,3,4})
+const PRIME_SET = new Set(['3,2','3,3','3,4','4,2','4,3','4,4']);
+function isPrime(i, j) { return PRIME_SET.has(`${i},${j}`); }
+
 const TYPES = [
   { id:'bakery',     name:'Bakery',     emoji:'🥐', cost:300,    income:4,    color:0xf4a261, roofCol:0xc97b3a, h:0.85 },
   { id:'cafe',       name:'Café',       emoji:'☕', cost:1200,   income:16,   color:0x9b5de5, roofCol:0x7433c0, h:1.25 },
@@ -361,7 +365,7 @@ for (let i = 0; i < GRID; i++) {
   for (let j = 0; j < GRID; j++) {
     const pos = cellPos(i, j);
     const geo = new THREE.BoxGeometry(CELL, 0.15, CELL);
-    const mat = new THREE.MeshLambertMaterial({ color: 0x5a8f6a });
+    const mat = new THREE.MeshLambertMaterial({ color: isPrime(i,j) ? 0xc8955a : 0x5a8f6a });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(pos.x, 0.075, pos.z);
     mesh.receiveShadow = true;
@@ -379,6 +383,31 @@ for (let i = 0; i < GRID; i++) {
     };
   }
 }
+
+// ============================================================
+// DOWNTOWN VISUAL (prime real estate zone)
+// ============================================================
+// Subtle gold platform under the 6 prime cells
+// Prime cells: i∈{3,4}, j∈{2,3,4}
+// x centres: 3*STEP-OFF=-1.25, 4*STEP-OFF=1.25  → block x: ±(1.25+CELL/2)=±2.35, width 4.7
+// z centres: 2*STEP-OFF=-3.75 to 4*STEP-OFF=1.25 → block z centre -1.25, depth 7.2
+(function() {
+  const dtMat = new THREE.MeshLambertMaterial({ color: 0xffd700, transparent: true, opacity: 0.22 });
+  const dtPlatform = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.05, 7.7), dtMat);
+  dtPlatform.position.set(0, 0.025, -1.25);
+  scene.add(dtPlatform);
+
+  // Four golden corner pillars
+  const pillarM = new THREE.MeshLambertMaterial({ color: 0xffd700, emissive: 0x664400, emissiveIntensity: 0.4 });
+  [[-2.3,-4.75],[2.3,-4.75],[-2.3,2.25],[2.3,2.25]].forEach(([x,z])=>{
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,0.7,8), pillarM);
+    shaft.position.set(x, 0.35, z);
+    scene.add(shaft);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12,8,6), pillarM);
+    cap.position.set(x, 0.75, z);
+    scene.add(cap);
+  });
+})();
 
 // ============================================================
 // SELECTION HIGHLIGHT
@@ -403,7 +432,8 @@ function typeOf(id) { return TYPES.find(t => t.id === id); }
 function cellIncome(cell) {
   if (!cell.type) return 0;
   const t = typeOf(cell.type);
-  return Math.round(t.income * Math.pow(2, cell.level - 1));
+  const base = Math.round(t.income * Math.pow(2, cell.level - 1));
+  return isPrime(cell.i, cell.j) ? Math.round(base * 1.25) : base;
 }
 
 function upgradeCost(cell) {
@@ -586,15 +616,21 @@ function showPanel(cell) {
   const lvlWrap = document.getElementById('lvl-wrap');
 
   if (!cell.type) {
-    title.textContent = 'Empty Lot';
+    const prime = isPrime(cell.i, cell.j);
+    title.innerHTML = prime
+      ? 'Empty Lot&nbsp;<span style="color:#ffd700;font-size:11px">★ Prime</span>'
+      : 'Empty Lot';
     lvlWrap.style.display = 'none';
-    stats.innerHTML = '';
+    stats.innerHTML = prime
+      ? `<div class="p-row"><span class="lbl" style="color:#ffd700">Downtown</span><span class="val" style="color:#ffd700">2× cost · +25% income</span></div>`
+      : '';
     actions.innerHTML = '';
     if (selectedType && selectedType !== 'demolish') {
       const t = typeOf(selectedType);
-      const canAfford = money >= t.cost;
+      const placeCost = prime ? t.cost * 2 : t.cost;
+      const canAfford = money >= placeCost;
       actions.innerHTML = `<button class="act-btn up-btn" id="place-btn" ${canAfford?'':'disabled'}>
-        Build ${t.emoji} ${t.name}<br><small>${fmt(t.cost)}</small>
+        Build ${t.emoji} ${t.name}<br><small>${fmt(placeCost)}${prime?' <span style="color:#ffd700">★</span>':''}</small>
       </button>`;
       document.getElementById('place-btn').onclick = () => doPlace(cell.i, cell.j);
     }
@@ -603,7 +639,8 @@ function showPanel(cell) {
 
   const t  = typeOf(cell.type);
   const inc = cellIncome(cell);
-  title.textContent = `${t.emoji} ${t.name} · Lv.${cell.level}`;
+  const prime = isPrime(cell.i, cell.j);
+  title.innerHTML = `${t.emoji} ${t.name} · Lv.${cell.level}${prime?' <span style="color:#ffd700;font-size:11px">★</span>':''}`;
 
   lvlWrap.style.display = 'block';
   document.getElementById('lvl-num').textContent = cell.level;
@@ -611,6 +648,7 @@ function showPanel(cell) {
 
   stats.innerHTML = `
     <div class="p-row"><span class="lbl">Income</span><span class="val" style="color:#4ade80">${fmt(inc)}/s</span></div>
+    ${prime?`<div class="p-row"><span class="lbl" style="color:#ffd700">Prime bonus</span><span class="val" style="color:#ffd700">+25% income</span></div>`:''}
     <div class="p-row"><span class="lbl">Total earned</span><span class="val">${fmt(cell.totalEarned)}</span></div>
   `;
 
@@ -646,17 +684,18 @@ function doPlace(i, j) {
   const cell = grid[i][j];
   if (cell.type) return;
   const t = typeOf(selectedType);
-  if (money < t.cost) { notify('Not enough money!', '#f87171'); return; }
-  money -= t.cost;
+  const cost = isPrime(i, j) ? t.cost * 2 : t.cost;
+  if (money < cost) { notify('Not enough money!', '#f87171'); return; }
+  money -= cost;
   cell.type  = t.id;
   cell.level = 1;
   cell.totalEarned = 0;
-  cell.mesh.material.color.setHex(0x7aaa8a);
+  cell.mesh.material.color.setHex(isPrime(i,j) ? 0xb08040 : 0x7aaa8a);
   spawnBuilding(cell);
-  moneyPop(i, j, -t.cost);
+  moneyPop(i, j, -cost);
   updateHUD();
   showPanel(cell);
-  notify(`Built ${t.emoji} ${t.name}!`, '#4ade80');
+  notify(`Built ${t.emoji} ${t.name}${isPrime(i,j) ? ' — Downtown!' : '!'}`, '#4ade80');
 }
 
 function doUpgrade(i, j) {
@@ -685,7 +724,7 @@ function doDemolish(i, j) {
   money += ref;
   removeBuilding(cell);
   cell.type = null; cell.level = 0; cell.totalEarned = 0;
-  cell.mesh.material.color.setHex(0x5a8f6a);
+  cell.mesh.material.color.setHex(isPrime(i,j) ? 0xc8955a : 0x5a8f6a);
   moneyPop(i, j, ref);
   updateHUD();
   showPanel(cell);
@@ -736,16 +775,18 @@ renderer.domElement.addEventListener('mousemove', e => {
   if (!cell) { tip.style.display='none'; return; }
   const t = cell.type ? typeOf(cell.type) : null;
   let html = '';
+  const cellPrime = isPrime(cell.i, cell.j);
   if (t) {
-    html = `<b>${t.emoji} ${t.name}</b> · Lv.${cell.level}<br>
+    html = `<b>${t.emoji} ${t.name}</b> · Lv.${cell.level}${cellPrime?' <span style="color:#ffd700">★</span>':''}<br>
       <span style="color:#4ade80">${fmt(cellIncome(cell))}/s</span>
       ${cell.level<MAX_LVL?`&nbsp;·&nbsp;<span style="color:#93c5fd">Upgrade: ${fmt(upgradeCost(cell))}</span>`:'<span style="color:#ffd700"> · MAX</span>'}`;
   } else {
     if (selectedType && selectedType!=='demolish') {
       const bt=typeOf(selectedType);
-      html=`<b>Empty Lot</b><br>Click to place ${bt.emoji} ${bt.name} for ${fmt(bt.cost)}`;
+      const pcost=cellPrime?bt.cost*2:bt.cost;
+      html=`<b>Empty Lot${cellPrime?' <span style="color:#ffd700">★ Prime</span>':''}</b><br>Place ${bt.emoji} ${bt.name} for ${fmt(pcost)}${cellPrime?'<br><span style="color:#ffd700">2× cost · +25% income</span>':''}`;
     } else {
-      html='<b>Empty Lot</b>';
+      html=cellPrime?'<b>Empty Lot</b> <span style="color:#ffd700">★ Prime Real Estate</span><br><span style="color:#aaa;font-size:10px">2× build cost · +25% income</span>':'<b>Empty Lot</b>';
     }
   }
   tip.innerHTML = html;
