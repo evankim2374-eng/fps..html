@@ -173,6 +173,7 @@
 
   const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 200);
   camera.position.set(0, 1.7, 0);
+  scene.add(camera); // needed so camera children (gun) render
 
   /* ─── Lights ───────────────────────────────────────────────── */
   const sun = new THREE.DirectionalLight(0xfff5e0, 2.5);
@@ -185,6 +186,120 @@
   sun.shadow.camera.right = sun.shadow.camera.top = 60;
   scene.add(sun);
   scene.add(new THREE.AmbientLight(0x6688cc, 0.8));
+
+  /* ─── Gun viewmodel ─────────────────────────────────────────── */
+  const gunGroup = new THREE.Group();
+
+  const _gDark = new THREE.MeshLambertMaterial({ color: 0x1a1a1a, depthTest: false });
+  const _gMid  = new THREE.MeshLambertMaterial({ color: 0x2e2e2e, depthTest: false });
+  const _gTan  = new THREE.MeshLambertMaterial({ color: 0x7a6040, depthTest: false });
+  const _gBrass= new THREE.MeshLambertMaterial({ color: 0xb8860b, depthTest: false });
+
+  function _gBox(w, h, d, x, y, z, mat, rx=0, ry=0, rz=0) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+    m.renderOrder = 999; gunGroup.add(m); return m;
+  }
+  function _gCyl(rt, rb, h, seg, x, y, z, mat, rx=0, ry=0) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+    m.renderOrder = 999; gunGroup.add(m); return m;
+  }
+
+  // Barrel
+  _gBox(0.03,  0.03,  0.44, 0,      0.016,  -0.27, _gDark);
+  // Muzzle brake
+  _gBox(0.042, 0.042, 0.05, 0,      0.016,  -0.495, _gDark);
+  _gBox(0.055, 0.015, 0.05, 0,      0.008,  -0.495, _gDark);
+  // Receiver
+  _gBox(0.068, 0.078, 0.24, 0,      0,      -0.04,  _gMid);
+  // Ejection port detail
+  _gBox(0.071, 0.03,  0.08, 0,      0.018,  -0.02,  _gDark);
+  // Handguard
+  _gBox(0.052, 0.048, 0.22, 0,      0.008,  -0.225, _gDark);
+  // Handguard rails (top)
+  _gBox(0.03,  0.006, 0.22, 0,      0.036,  -0.225, _gMid);
+  // Stock
+  _gBox(0.046, 0.055, 0.19, 0,     -0.003,   0.14,  _gMid);
+  _gBox(0.038, 0.04,  0.04, 0,     -0.025,   0.235, _gDark);
+  // Pistol grip
+  _gBox(0.05,  0.12,  0.065, 0,    -0.1,    0.045,  _gTan,  0.2);
+  // Magazine
+  _gBox(0.04,  0.15,  0.04,  0,    -0.11,  -0.065,  _gDark, 0.04);
+  // Magazine base plate
+  _gBox(0.048, 0.012, 0.048, 0,    -0.185, -0.065,  _gMid);
+  // Trigger
+  _gBox(0.01,  0.04,  0.025, 0,    -0.055,  0.005,  _gDark, 0.25);
+  // Trigger guard
+  _gBox(0.01,  0.016, 0.075, 0,    -0.06,  -0.001,  _gMid);
+  // Charging handle
+  _gBox(0.015, 0.015, 0.04,  0.045, 0.0,    0.055,  _gDark);
+  // Iron sight rear (aperture)
+  _gBox(0.05,  0.025, 0.012, 0,     0.052, -0.04,   _gDark);
+  // Iron sight front post
+  _gBox(0.008, 0.028, 0.008, 0,     0.033, -0.49,   _gMid);
+  // Front sight base
+  _gBox(0.032, 0.008, 0.03,  0,     0.024, -0.485,  _gDark);
+
+  gunGroup.position.set(0.19, -0.2, -0.35);
+  camera.add(gunGroup);
+
+  /* ─── Bullet system ─────────────────────────────────────────── */
+  const activeBullets = [];
+  const BULLET_SPEED  = 140;
+  const BULLET_MAXDIST = 140;
+  const bulletGeo = new THREE.BoxGeometry(0.018, 0.018, 0.22);
+  const bulletCapGeo = new THREE.CylinderGeometry(0.009, 0.011, 0.04, 6);
+  const bulletMat = new THREE.MeshBasicMaterial({ color: 0xd4a017 });
+  const bulletTipMat = new THREE.MeshBasicMaterial({ color: 0xc8a882 });
+
+  function spawnBullet() {
+    const bGroup = new THREE.Group();
+    const casing = new THREE.Mesh(bulletGeo, bulletMat);
+    bGroup.add(casing);
+    const tip = new THREE.Mesh(bulletCapGeo, bulletTipMat);
+    tip.position.z = -0.13;
+    tip.rotation.x = Math.PI / 2;
+    bGroup.add(tip);
+
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    bGroup.position.copy(camera.position).addScaledVector(dir, 0.55);
+    bGroup.quaternion.copy(camera.quaternion);
+    scene.add(bGroup);
+    activeBullets.push({ mesh: bGroup, dir: dir.clone(), dist: 0 });
+  }
+
+  function updateBullets(dt) {
+    for (let i = activeBullets.length - 1; i >= 0; i--) {
+      const b = activeBullets[i];
+      const step = BULLET_SPEED * dt;
+      b.mesh.position.addScaledVector(b.dir, step);
+      b.dist += step;
+      if (b.dist > BULLET_MAXDIST) {
+        scene.remove(b.mesh);
+        activeBullets.splice(i, 1);
+      }
+    }
+  }
+
+  /* ─── Gun recoil ────────────────────────────────────────────── */
+  let recoilT = 0;
+
+  function triggerRecoil() { recoilT = 1; }
+
+  function animateGun(dt) {
+    if (recoilT > 0) {
+      recoilT = Math.max(0, recoilT - dt * 14);
+      const r = Math.sin(recoilT * Math.PI);
+      gunGroup.position.z  = -0.35 + r * 0.07;
+      gunGroup.rotation.x  = r * -0.22;
+      gunGroup.position.y  = -0.2  + r * 0.015;
+    } else {
+      gunGroup.position.set(0.19, -0.2, -0.35);
+      gunGroup.rotation.x = 0;
+    }
+  }
 
   /* ─── Materials ────────────────────────────────────────────── */
   const floorMat = new THREE.MeshLambertMaterial({ color: 0x4a7c4e });
@@ -332,6 +447,9 @@
     if (reloading || ammo <= 0) { tryReload(); return; }
     ammo--;
     updateAmmoHUD();
+
+    spawnBullet();
+    triggerRecoil();
 
     // muzzle flash
     muzzleFlash.style.background = 'rgba(255,200,50,0.18)';
@@ -537,6 +655,11 @@
     zombies.length = 0;
     zombieMeshes.length = 0;
 
+    // clear bullets
+    for (const b of activeBullets) scene.remove(b.mesh);
+    activeBullets.length = 0;
+    recoilT = 0;
+
     playerHealth = 100;
     ammo         = MAX_AMMO;
     reloading    = false;
@@ -681,6 +804,10 @@
       /* ── Zombies ── */
       updateZombies(dt);
 
+      /* ── Bullets & gun ── */
+      updateBullets(dt);
+      animateGun(dt);
+
       spawnTimer += dt;
       if (spawnTimer >= spawnInterval) {
         spawnTimer = 0;
@@ -688,6 +815,7 @@
       }
     }
 
+    gunGroup.visible = locked && gameActive;
     renderer.render(scene, camera);
   }
   animate();
