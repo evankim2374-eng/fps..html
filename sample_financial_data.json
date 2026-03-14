@@ -1,0 +1,98 @@
+{
+  "profile": {
+    "name": "Alex",
+    "age": 42,
+    "retirement_age": 65,
+    "currency": "GBP"
+  },
+  "pensions": {
+    "workplace_pension": {
+      "provider": "Nest",
+      "current_value": 45000,
+      "monthly_employee_contribution": 400,
+      "monthly_employer_contribution": 200,
+      "projected_annual_growth_rate": 0.05
+    },
+    "old_workplace_pension": {
+      "provider": "Aviva",
+      "current_value": 12500,
+      "monthly_contribution": 0,
+      "projected_annual_growth_rate": 0.04
+    },
+    "state_pension": {
+      "projected_weekly_amount": 185.15,
+      "qualifying_years_so_far": 18,
+      "qualifying_years_needed": 35,
+      "years_until_state_pension_age": 23
+    }
+  },
+  "real_estate": {
+    "primary_home": {
+      "estimated_value": 320000,
+      "mortgage_outstanding": 185000,
+      "monthly_mortgage_payment": 1200,
+      "interest_rate": 0.035,
+      "fixed_rate_end_date": "2026-03-01",
+      "mortgage_term_remaining_years": 22
+    },
+    "rental_property": {
+      "estimated_value": 180000,
+      "mortgage_outstanding": 95000,
+      "monthly_mortgage_payment": 580,
+      "interest_rate": 0.042,
+      "monthly_rent_income": 950,
+      "monthly_letting_agent_fee": 95,
+      "monthly_maintenance_reserve": 80
+    }
+  },
+  "investments": {
+    "stocks_and_shares_isa": {
+      "current_value": 28500,
+      "monthly_contribution": 300,
+      "allocation": "70% global equity index, 20% UK equity, 10% bonds",
+      "ytd_return_pct": 8.2
+    },
+    "general_investment_account": {
+      "current_value": 12000,
+      "monthly_contribution": 100,
+      "holdings": ["AAPL", "MSFT", "VWRL", "LLOY"],
+      "ytd_return_pct": 5.1
+    },
+    "cash_savings": {
+      "easy_access": {"value": 8000, "annual_rate": 0.045},
+      "fixed_term_isa": {"value": 7000, "annual_rate": 0.051, "maturity_date": "2025-09-01"}
+    },
+    "premium_bonds": {
+      "value": 5000,
+      "estimated_prize_rate": 0.044
+    }
+  },
+  "spending": {
+    "monthly_take_home": 4800,
+    "fixed_expenses": {
+      "primary_mortgage": 1200,
+      "utilities_gas_electric": 120,
+      "water": 30,
+      "broadband_phone": 55,
+      "car_insurance": 85,
+      "home_insurance": 40,
+      "life_insurance": 35,
+      "gym_membership": 45,
+      "streaming_subscriptions": 30
+    },
+    "variable_expenses": {
+      "groceries": 420,
+      "eating_out_takeaways": 180,
+      "transport_fuel_parking": 140,
+      "clothing_personal_care": 90,
+      "hobbies_entertainment": 120,
+      "gifts_occasions": 60
+    },
+    "irregular_annual_expenses": {
+      "holidays": 2400,
+      "car_servicing_mot": 400,
+      "home_maintenance": 600,
+      "christmas_birthdays": 800
+    }
+  }
+}
